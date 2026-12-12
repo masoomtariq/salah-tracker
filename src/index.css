@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
+    --font-sans: 'DM Sans', 'Plus Jakarta Sans', sans-serif;
+    --font-urdu-display: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif;
+    --font-urdu-sans: 'Noto Sans Arabic', 'DM Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --mir-navy: #142D60;
+    --mir-blue: #2563EB;
+    --mir-royal: #1E40AF;
+    --mir-gold: #D4AF37;
+    --mir-dark: #172033;
+    --mir-success: #16A34A;
+  }
+
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #F8FAFC;
+    color: #172033;
+  }
+
+  html[dir="rtl"] body {
+    font-family: var(--font-urdu-sans);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  html[dir="rtl"] h1,
+  html[dir="rtl"] h2,
+  html[dir="rtl"] .font-urdu-display {
+    font-family: var(--font-urdu-display);
+    line-height: 1.95;
+  }
+
+  html[dir="rtl"] h3,
+  html[dir="rtl"] h4,
+  html[dir="rtl"] button,
+  html[dir="rtl"] input,
+  html[dir="rtl"] select,
+  html[dir="rtl"] textarea,
+  html[dir="rtl"] th,
+  html[dir="rtl"] td {
+    font-family: var(--font-urdu-sans);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Islamic architectural lattice texture in MIR ACADEMY Navy at 3% opacity */
+.islamic-lattice-bg {
+  background-color: #F8FAFC;
+  background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23142D60' stroke-opacity='0.035' stroke-width='1'%3E%3Cpolygon points='32,4 40,24 60,32 40,40 32,60 24,40 4,32 24,24'/%3E%3Crect x='14' y='14' width='36' height='36'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+  }
+  .print-only-full {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
