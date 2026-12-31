@@ -145,12 +145,23 @@ Each attendance record represents one of five prayers for one student on one dat
 - `maghrib`
 - `isha`
 
-Allowed statuses are:
+Allowed stored statuses are:
 
 - `performed`
-- `missed`
+- `missed` (presented to users as “Not-Performed / Missed”)
 - `not_recorded`
-- `not_applicable`
+- `not_applicable` (presented to users as “Excuse”, with “For Girls only” guidance)
+
+The student and administrator correction interfaces expose the three actionable choices:
+`performed`, `missed`, and `not_applicable`. `not_recorded` remains an internal
+unrecorded state used for calculations and reporting.
+
+### Program End Dates
+
+The existing `salah_programs.end_date` column already stores the end date, so
+adding an explicit end-date field does not require a new table or migration.
+Existing programs retain their current `end_date` values. New and edited
+programs require a valid end date that is not earlier than the start date.
 
 The database enforces a unique record per student, program, date, and prayer.
 

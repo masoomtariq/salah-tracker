@@ -23,8 +23,8 @@ export const PrivacyPolicyPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
           body: 'طلبہ کے موبائل نمبرز انتظامی فہرستوں میں خفیہ (ماسک) رکھے جاتے ہیں اور صرف محفوظ OTP تصدیق اور اکاؤنٹ ریکوری کے لیے استعمال ہوتے ہیں۔',
         },
         {
-          title: '4. "لاگو نہیں" (Not Applicable) کی پرائیویسی',
-          body: 'جب کوئی طالب علم کسی عذر کی بنا پر "لاگو نہیں" منتخب کرتا ہے تو اس سے کسی قسم کی ذاتی وجہ بیان کرنے کا تقاضا نہیں کیا جاتا۔',
+          title: '4. "عذر" (Excuse) کی پرائیویسی',
+          body: 'جب کوئی طالب علم کسی عذر کی بنا پر "عذر" منتخب کرتا ہے تو اس سے کسی قسم کی ذاتی وجہ بیان کرنے کا تقاضا نہیں کیا جاتا۔',
         },
         {
           title: '5. ڈیٹا برقرار رکھنے اور حذف کرنے کا اختیار',
@@ -45,8 +45,8 @@ export const PrivacyPolicyPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
           body: 'Student mobile numbers are masked across administrative tables and are used exclusively for secure OTP authentication and account recovery.',
         },
         {
-          title: '4. Dignity & "Not Applicable" Privacy',
-          body: 'Students are never asked to disclose private or personal reasons when marking any prayer slot as Not Applicable. Those slots are fairly excluded from percentage calculations.',
+          title: '4. Dignity & "Excuse" Privacy',
+          body: 'Students are never asked to disclose private or personal reasons when marking any prayer slot as Excuse. Those slots are excluded from applicable-slot percentage calculations.',
         },
         {
           title: '5. Data Retention & Account Deletion',

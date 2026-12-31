@@ -9,7 +9,6 @@ export const PRAYER_KEYS: PrayerKey[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'ish
 export const ATTENDANCE_STATUSES: AttendanceStatus[] = [
   'performed',
   'missed',
-  'not_recorded',
   'not_applicable',
 ];
 

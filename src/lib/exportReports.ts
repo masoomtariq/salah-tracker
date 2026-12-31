@@ -71,7 +71,7 @@ export function downloadCsvReport(payload: ExportReportPayload, lang: Language):
         'ادا کی گئیں',
         'قضا / چھوٹ گئیں',
         'غیر مندرج',
-        'لاگو نہیں',
+        'عذر',
         'قابلِ ادائیگی',
         'فیصد',
       ]
@@ -82,7 +82,7 @@ export function downloadCsvReport(payload: ExportReportPayload, lang: Language):
         'Performed',
         'Missed',
         'Not Recorded',
-        'Not Applicable',
+        'Excuse',
         'Applicable Slots',
         'Completion %',
       ];
@@ -178,7 +178,7 @@ export function downloadExcelReport(payload: ExportReportPayload, lang: Language
     [isUr ? 'ادا کی گئیں' : 'Performed']: r.performed,
     [isUr ? 'قضا / چھوٹ گئیں' : 'Missed']: r.missed,
     [isUr ? 'غیر مندرج' : 'Not Recorded']: r.notRecorded,
-    [isUr ? 'لاگو نہیں' : 'Not Applicable']: r.notApplicable,
+    [isUr ? 'عذر' : 'Excuse']: r.notApplicable,
     [isUr ? 'قابلِ ادائیگی' : 'Applicable']: r.applicableSlots,
     [isUr ? 'تکمیل فیصد' : 'Completion %']:
       r.percentage !== null ? `${r.percentage}%` : 'N/A',

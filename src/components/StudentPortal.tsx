@@ -699,7 +699,7 @@ export const StudentPortal: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                           {ATTENDANCE_STATUSES.map((st) => {
                             const active = currentStatus === st;
                             return (
@@ -714,11 +714,16 @@ export const StudentPortal: React.FC = () => {
                                       ? 'border-[#16A34A] bg-[#16A34A] text-white shadow-sm'
                                       : st === 'missed'
                                       ? 'border-amber-600 bg-amber-600 text-white shadow-sm'
-                                      : 'border-[#142D60] bg-[#142D60] text-white shadow-sm'
+                                      : 'border-red-600 bg-red-600 text-white shadow-sm'
                                     : 'border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300'
                                 }`}
                               >
-                                {STATUS_LABELS[lang][st]}
+                                <span className="block">{STATUS_LABELS[lang][st]}</span>
+                                {st === 'not_applicable' && (
+                                  <span className="block mt-0.5 text-[10px] opacity-90">
+                                    {lang === 'ur' ? 'صرف لڑکیوں کے لیے' : 'For Girls only'}
+                                  </span>
+                                )}
                               </button>
                             );
                           })}
@@ -867,7 +872,7 @@ export const StudentPortal: React.FC = () => {
                           </p>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           {ATTENDANCE_STATUSES.map((st) => {
                             const active = currentStatus === st;
                             return (
@@ -882,11 +887,16 @@ export const StudentPortal: React.FC = () => {
                                       ? 'border-[#16A34A] bg-[#16A34A] text-white shadow-sm'
                                       : st === 'missed'
                                       ? 'border-amber-600 bg-amber-600 text-white shadow-sm'
-                                      : 'border-[#142D60] bg-[#142D60] text-white shadow-sm'
+                                      : 'border-red-600 bg-red-600 text-white shadow-sm'
                                     : 'border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300'
                                 }`}
                               >
-                                {STATUS_LABELS[lang][st]}
+                                <span className="block">{STATUS_LABELS[lang][st]}</span>
+                                {st === 'not_applicable' && (
+                                  <span className="block mt-0.5 text-[10px] opacity-90">
+                                    {lang === 'ur' ? 'صرف لڑکیوں کے لیے' : 'For Girls only'}
+                                  </span>
+                                )}
                               </button>
                             );
                           })}

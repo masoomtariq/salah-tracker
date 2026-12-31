@@ -10,6 +10,26 @@ interface AuthPagesProps {
   onSuccess: (role: 'student' | 'head_admin') => void;
 }
 
+async function readAuthJson(res: Response): Promise<{ ok: boolean; status: number; data: any }> {
+  const text = await res.text();
+  if (!text) {
+    return {
+      ok: false,
+      status: res.status,
+      data: { error: `Server returned an empty response (${res.status}).` },
+    };
+  }
+  try {
+    return { ok: res.ok, status: res.status, data: JSON.parse(text) };
+  } catch {
+    return {
+      ok: false,
+      status: res.status,
+      data: { error: `Server returned a non-JSON response (${res.status}).` },
+    };
+  }
+}
+
 export const AuthPages: React.FC<AuthPagesProps> = ({ mode, onNavigate, onSuccess }) => {
   const { lang, setLang, t, academy, setSession } = useApp();
   const academyName = academy.academyNameEn || t.brandName;
@@ -86,8 +106,9 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ mode, onNavigate, onSucces
 
   const loadBootstrapStatus = (preferredSlot: 'head_admin_1' | 'head_admin_2' = adminSlot) => {
     fetch('/api/admin/bootstrap-status')
-      .then((r) => r.json())
-      .then((data) => {
+      .then(readAuthJson)
+      .then(({ data, ok }) => {
+        if (!ok) throw new Error(data.error || 'Unable to load administrator status');
         setAdminStatus(data);
         setAdminStatusLoaded(true);
         const slotInfo = data?.[preferredSlot];
@@ -117,8 +138,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ mode, onNavigate, onSucces
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mobileNumber, purpose }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to send code');
+      const { ok, data: json } = await readAuthJson(res);
+      if (!ok) throw new Error(json.error || 'Failed to send code');
       setChallengeId(json.challengeId);
       setOtpSent(true);
       setPreviewOtp(json.previewOtp || '');
@@ -154,8 +175,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ mode, onNavigate, onSucces
           rememberMe,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Registration failed');
+      const { ok, data: json } = await readAuthJson(res);
+      if (!ok) throw new Error(json.error || 'Registration failed');
       setLang(prefLang);
       setSession(json.token, { ...json.user, role: 'student' });
       onSuccess('student');
@@ -182,8 +203,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ mode, onNavigate, onSucces
           rememberMe,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Verification failed');
+      const { ok, data: json } = await readAuthJson(res);
+      if (!ok) throw new Error(json.error || 'Verification failed');
 
       if (json.requiresProfileSelection) {
         setSelectionToken(json.selectionToken);
@@ -216,8 +237,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ mode, onNavigate, onSucces
           rememberMe,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to open profile');
+      const { ok, data: json } = await readAuthJson(res);
+      if (!ok) throw new Error(json.error || 'Failed to open profile');
       if (json.user?.preferredLanguage) setLang(json.user.preferredLanguage);
       setSession(json.token, { ...json.user, role: 'student' });
       onSuccess('student');
@@ -263,8 +284,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ mode, onNavigate, onSucces
             newPassword: adminNewPassword,
           }),
         });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'Password recovery failed');
+        const { ok, data: json } = await readAuthJson(res);
+        if (!ok) throw new Error(json.error || 'Password recovery failed');
         setAdminAuthView('login');
         setAdminNewPassword('');
         setAdminRecoveryKey('');
@@ -297,8 +318,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ mode, onNavigate, onSucces
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Administrator authentication failed');
+      const { ok, data: json } = await readAuthJson(res);
+      if (!ok) throw new Error(json.error || 'Administrator authentication failed');
       setSession(json.token, { ...json.user, role: 'head_admin' });
       onSuccess('head_admin');
     } catch (err: any) {

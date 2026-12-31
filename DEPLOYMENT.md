@@ -50,3 +50,44 @@ npm run build
 # Start production Express + API + SPA server on port 3000
 npm start
 ```
+
+## 4. Reverse Proxy Requirement
+
+When nginx or another reverse proxy serves the public domain/IP, it must forward
+both application and API traffic to the Node process. Serving static files with
+one server while forwarding no `/api` routes will produce login/register 404s.
+
+An nginx server block should contain:
+
+```nginx
+location /api/ {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Requested-With $http_x_requested_with;
+}
+
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+After updating nginx, validate and reload it:
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+For the currently configured public IP, `APP_URL=http://130.210.12.83` requires
+the public nginx server to proxy `/api/*` and `/` to Express. A port-only URL such
+as `http://130.210.12.83:3000` is not an HTTPS production setup and is separate
+from nginx routing.

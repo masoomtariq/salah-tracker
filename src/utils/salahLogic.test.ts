@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ATTENDANCE_STATUSES,
   addDays,
   calculateDayStats,
   calculateMonthlyReport,
@@ -17,6 +18,10 @@ import {
   normalizeMobileNumber,
   toWhatsAppDigits,
 } from './salahLogic';
+
+test('Student-facing attendance choices contain only performed, missed, and excuse', () => {
+  assert.deepEqual(ATTENDANCE_STATUSES, ['performed', 'missed', 'not_applicable']);
+});
 
 test('Asia/Karachi date detection converts UTC timestamp accurately', () => {
   // 2026-12-03T20:00:00Z is 2026-12-04 01:00 AM in Asia/Karachi (+05:00)

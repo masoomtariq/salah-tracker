@@ -52,6 +52,13 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err && typeof err === 'object' && 'type' in err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Malformed JSON request body.' });
+  }
+  return next(err);
+});
+
 // Security headers (never set X-Frame-Options because AI Studio runs in an iframe)
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -76,7 +83,8 @@ function isValidPrayer(p: unknown): p is PrayerKey {
 }
 
 function isValidStatus(s: unknown): s is AttendanceStatus {
-  return typeof s === 'string' && (ATTENDANCE_STATUSES as string[]).includes(s);
+  return typeof s === 'string' &&
+    ['performed', 'missed', 'not_recorded', 'not_applicable'].includes(s);
 }
 
 function getActiveProgram(db: ReturnType<typeof getDb>) {
@@ -2071,6 +2079,45 @@ app.patch('/api/admin/students/:id', requireSession('head_admin'), (req: AuthedR
   }
 });
 
+app.delete('/api/admin/students/:id', requireSession('head_admin'), (req: AuthedRequest, res) => {
+  try {
+    const studentId = req.params.id;
+    const db = getDb();
+    const student = db
+      .prepare('SELECT id, student_code, full_name FROM students WHERE id = ?')
+      .get(studentId) as
+      | { id: string; student_code: string; full_name: string }
+      | undefined;
+
+    if (!student) {
+      return res.status(404).json({ error: 'Student not found.' });
+    }
+
+    const nowIso = new Date().toISOString();
+    db.prepare(
+      `INSERT INTO audit_logs (id, admin_id, admin_slot, action, target_type, target_id, reason, details_json, created_at)
+       VALUES (?, ?, ?, 'ADMIN_DELETE_STUDENT', 'student', ?, 'Permanently deleted student and related data', ?, ?)`
+    ).run(
+      crypto.randomUUID(),
+      req.session!.subjectId,
+      req.session!.subjectSlot,
+      studentId,
+      JSON.stringify({ studentCode: student.student_code, fullName: student.full_name }),
+      nowIso
+    );
+
+    db.prepare('DELETE FROM sessions WHERE subject_type = ? AND subject_id = ?')
+      .run('student', studentId);
+    db.prepare('DELETE FROM users WHERE id = ?').run(studentId);
+    db.prepare('DELETE FROM students WHERE id = ?').run(studentId);
+
+    res.json({ ok: true, deletedStudentId: studentId });
+  } catch (err) {
+    console.error('Admin delete student error:', err);
+    res.status(500).json({ error: 'Failed to delete student.' });
+  }
+});
+
 app.get('/api/admin/students/:id/report', requireSession('head_admin'), (req, res) => {
   try {
     const db = getDb();
@@ -2295,6 +2342,7 @@ app.post('/api/admin/programs', requireSession('head_admin'), (req: AuthedReques
     const titleEn = typeof req.body?.titleEn === 'string' ? req.body.titleEn.trim() : '';
     const titleUr = typeof req.body?.titleUr === 'string' ? req.body.titleUr.trim() : '';
     const startDate = typeof req.body?.startDate === 'string' ? req.body.startDate : '';
+    const endDate = typeof req.body?.endDate === 'string' ? req.body.endDate : '';
     const allowPastStudentEdits = req.body?.allowPastStudentEdits !== false;
     const pastEditWindowDays = Math.min(30, Math.max(0, Number(req.body?.pastEditWindowDays ?? 2)));
 
@@ -2304,11 +2352,12 @@ app.post('/api/admin/programs', requireSession('head_admin'), (req: AuthedReques
     if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(startDate)) {
       return res.status(400).json({ error: 'Valid start date (YYYY-MM-DD) is required.' });
     }
-
-    const endDate =
-      typeof req.body?.endDate === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(req.body.endDate)
-        ? req.body.endDate
-        : addDays(startDate, 29);
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(endDate)) {
+      return res.status(400).json({ error: 'Valid end date (YYYY-MM-DD) is required.' });
+    }
+    if (endDate < startDate) {
+      return res.status(400).json({ error: 'End date must be on or after the start date.' });
+    }
 
     const db = getDb();
     const programId = `prog_${crypto.randomUUID().slice(0, 10)}`;
@@ -2399,6 +2448,9 @@ app.patch('/api/admin/programs/:id', requireSession('head_admin'), (req: AuthedR
       typeof req.body?.pastEditWindowDays === 'number'
         ? Math.min(30, Math.max(0, req.body.pastEditWindowDays))
         : existing.past_edit_window_days;
+    if (endDate < startDate) {
+      return res.status(400).json({ error: 'End date must be on or after the start date.' });
+    }
 
     db.prepare(
       `UPDATE salah_programs
@@ -2431,6 +2483,40 @@ app.patch('/api/admin/programs/:id', requireSession('head_admin'), (req: AuthedR
   } catch (err) {
     console.error('Update program error:', err);
     res.status(500).json({ error: 'Failed to update program.' });
+  }
+});
+
+app.delete('/api/admin/programs/:id', requireSession('head_admin'), (req: AuthedRequest, res) => {
+  try {
+    const programId = req.params.id;
+    const db = getDb();
+    const program = db
+      .prepare('SELECT id, title_en, title_ur FROM salah_programs WHERE id = ?')
+      .get(programId) as
+      | { id: string; title_en: string; title_ur: string }
+      | undefined;
+
+    if (!program) {
+      return res.status(404).json({ error: 'Program not found.' });
+    }
+
+    db.prepare(
+      `INSERT INTO audit_logs (id, admin_id, admin_slot, action, target_type, target_id, reason, details_json, created_at)
+       VALUES (?, ?, ?, 'ADMIN_DELETE_PROGRAM', 'program', ?, 'Permanently deleted program and related attendance data', ?, ?)`
+    ).run(
+      crypto.randomUUID(),
+      req.session!.subjectId,
+      req.session!.subjectSlot,
+      programId,
+      JSON.stringify({ titleEn: program.title_en, titleUr: program.title_ur }),
+      new Date().toISOString()
+    );
+
+    db.prepare('DELETE FROM salah_programs WHERE id = ?').run(programId);
+    res.json({ ok: true, deletedProgramId: programId });
+  } catch (err) {
+    console.error('Delete program error:', err);
+    res.status(500).json({ error: 'Failed to delete program.' });
   }
 });
 
@@ -2879,8 +2965,12 @@ app.get('/api/admin/reports/data', requireSession('head_admin'), (req, res) => {
 
 // ---------- SERVER STARTUP (DEV VITE MIDDLEWARE / PROD STATIC) ----------
 
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
 async function startServer() {
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT || 3000);
   getDb();
   const httpServer = http.createServer(app);
 

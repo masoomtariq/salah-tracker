@@ -190,8 +190,16 @@ export const AdminPortal: React.FC = () => {
   const [progTitleEn, setProgTitleEn] = useState('');
   const [progTitleUr, setProgTitleUr] = useState('');
   const [progStart, setProgStart] = useState('');
+  const [progEnd, setProgEnd] = useState('');
   const [progAllowPast, setProgAllowPast] = useState(true);
   const [progWindowDays, setProgWindowDays] = useState(2);
+  const [editingProgramId, setEditingProgramId] = useState<string | null>(null);
+  const [editProgTitleEn, setEditProgTitleEn] = useState('');
+  const [editProgTitleUr, setEditProgTitleUr] = useState('');
+  const [editProgStart, setEditProgStart] = useState('');
+  const [editProgEnd, setEditProgEnd] = useState('');
+  const [editProgAllowPast, setEditProgAllowPast] = useState(true);
+  const [editProgWindowDays, setEditProgWindowDays] = useState(2);
 
   // Academy Settings form
   const [setNameEn, setSetNameEn] = useState('');
@@ -264,7 +272,10 @@ export const AdminPortal: React.FC = () => {
       setSetWeeklyNotify(settings.weeklyReportNotify);
       setSetRetentionDays(settings.retentionDays);
       if (!dateFilter && ov.todayKarachi) setDateFilter(ov.todayKarachi);
-      if (!progStart && ov.todayKarachi) setProgStart(ov.todayKarachi);
+      if (!progStart && ov.todayKarachi) {
+        setProgStart(ov.todayKarachi);
+        setProgEnd(addDays(ov.todayKarachi, 29));
+      }
     } catch (err: any) {
       setError(err.message);
     }
@@ -343,6 +354,22 @@ export const AdminPortal: React.FC = () => {
     }
   };
 
+  const handleDeleteStudent = async (student: { id: string; fullName: string }) => {
+    if (!window.confirm(
+      lang === 'ur'
+        ? `${student.fullName} اور اس کا تمام ڈیٹا مستقل طور پر حذف کریں؟`
+        : `Permanently delete ${student.fullName} and all related data?`
+    )) return;
+    setError('');
+    try {
+      await apiFetch(`/api/admin/students/${student.id}`, { method: 'DELETE' });
+      notifySaved(lang === 'ur' ? 'طالب علم مستقل طور پر حذف ہو گیا' : 'Student permanently deleted');
+      await Promise.all([loadStudents(), loadCoreData()]);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -380,13 +407,14 @@ export const AdminPortal: React.FC = () => {
           titleEn: progTitleEn,
           titleUr: progTitleUr,
           startDate: progStart,
-          endDate: addDays(progStart, 29),
+          endDate: progEnd,
           allowPastStudentEdits: progAllowPast,
           pastEditWindowDays: progWindowDays,
         }),
       });
       setProgTitleEn('');
       setProgTitleUr('');
+      setProgEnd('');
       notifySaved();
       await loadCoreData();
     } catch (err: any) {
@@ -406,6 +434,64 @@ export const AdminPortal: React.FC = () => {
         body: JSON.stringify({ allowPastStudentEdits, pastEditWindowDays }),
       });
       notifySaved();
+      await loadCoreData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleStartEditingProgram = (p: {
+    id: string;
+    titleEn: string;
+    titleUr: string;
+    startDate: string;
+    endDate: string;
+    allowPastStudentEdits: boolean;
+    pastEditWindowDays: number;
+  }) => {
+    setEditingProgramId(p.id);
+    setEditProgTitleEn(p.titleEn);
+    setEditProgTitleUr(p.titleUr);
+    setEditProgStart(p.startDate);
+    setEditProgEnd(p.endDate);
+    setEditProgAllowPast(p.allowPastStudentEdits);
+    setEditProgWindowDays(p.pastEditWindowDays);
+  };
+
+  const handleSaveProgram = async (e: React.FormEvent, programId: string) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await apiFetch(`/api/admin/programs/${programId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          titleEn: editProgTitleEn,
+          titleUr: editProgTitleUr,
+          startDate: editProgStart,
+          endDate: editProgEnd,
+          allowPastStudentEdits: editProgAllowPast,
+          pastEditWindowDays: editProgWindowDays,
+        }),
+      });
+      setEditingProgramId(null);
+      notifySaved();
+      await loadCoreData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleDeleteProgram = async (program: { id: string; titleEn: string; titleUr: string }) => {
+    const title = lang === 'ur' ? program.titleUr : program.titleEn;
+    if (!window.confirm(
+      lang === 'ur'
+        ? `${title} اور اس سے متعلق تمام حاضری کا ڈیٹا مستقل طور پر حذف کریں؟`
+        : `Permanently delete ${title} and all related attendance and enrollment data?`
+    )) return;
+    setError('');
+    try {
+      await apiFetch(`/api/admin/programs/${program.id}`, { method: 'DELETE' });
+      notifySaved(lang === 'ur' ? 'پروگرام مستقل طور پر حذف ہو گیا' : 'Program permanently deleted');
       await loadCoreData();
     } catch (err: any) {
       setError(err.message);
@@ -1027,13 +1113,22 @@ export const AdminPortal: React.FC = () => {
                                 </div>
                               </td>
                               <td className="py-3 px-3 text-end whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedStudentId(stu.id)}
-                                  className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-[#142D60] hover:bg-blue-50"
-                                >
-                                  {t.admin.viewReport}
-                                </button>
+                                <div className="flex justify-end gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedStudentId(stu.id)}
+                                    className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-[#142D60] hover:bg-blue-50"
+                                  >
+                                    {t.admin.viewReport}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteStudent(stu)}
+                                    className="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+                                  >
+                                    {lang === 'ur' ? 'حذف' : 'Delete'}
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -1224,11 +1319,88 @@ export const AdminPortal: React.FC = () => {
                               <option value={7}>7 days</option>
                               <option value={30}>30 days</option>
                             </select>
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditingProgram(p)}
+                              className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-[#142D60] hover:bg-blue-50"
+                            >
+                              {lang === 'ur' ? 'ترمیم' : 'Edit'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProgram(p)}
+                              className="rounded-lg border border-red-200 px-3 py-1.5 font-semibold text-red-700 hover:bg-red-50"
+                            >
+                              {lang === 'ur' ? 'حذف' : 'Delete'}
+                            </button>
                           </div>
                         </div>
                       ))}
                     </div>
                   </div>
+
+                  {editingProgramId && (
+                    <form
+                      onSubmit={(e) => handleSaveProgram(e, editingProgramId)}
+                      className="max-w-3xl rounded-2xl border border-blue-200 bg-blue-50/30 p-6 space-y-4"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="text-base font-bold text-[#142D60]">
+                          {lang === 'ur' ? 'پروگرام میں ترمیم' : 'Edit Program'}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setEditingProgramId(null)}
+                          className="text-xs font-semibold text-slate-600 hover:text-slate-900"
+                        >
+                          {lang === 'ur' ? 'منسوخ' : 'Cancel'}
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Program Title (English)</label>
+                          <input
+                            type="text"
+                            required
+                            value={editProgTitleEn}
+                            onChange={(e) => setEditProgTitleEn(e.target.value)}
+                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">پروگرام کا عنوان (اردو)</label>
+                          <input
+                            type="text"
+                            required
+                            value={editProgTitleUr}
+                            onChange={(e) => setEditProgTitleUr(e.target.value)}
+                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
+                          <input type="date" required value={editProgStart} onChange={(e) => setEditProgStart(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">End Date</label>
+                          <input type="date" required min={editProgStart} value={editProgEnd} onChange={(e) => setEditProgEnd(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Past Edit Window</label>
+                          <input type="number" min={0} max={30} value={editProgWindowDays} onChange={(e) => setEditProgWindowDays(Number(e.target.value))} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                        <label className="flex items-end gap-2 pb-2 text-xs text-slate-700">
+                          <input type="checkbox" checked={editProgAllowPast} onChange={(e) => setEditProgAllowPast(e.target.checked)} />
+                          <span>Allow past-date edits</span>
+                        </label>
+                      </div>
+                      <button type="submit" className="rounded-lg bg-[#142D60] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1E40AF]">
+                        {lang === 'ur' ? 'تبدیلیاں محفوظ کریں' : 'Save Changes'}
+                      </button>
+                    </form>
+                  )}
 
                   <form
                     onSubmit={handleStartNewProgram}
@@ -1265,7 +1437,7 @@ export const AdminPortal: React.FC = () => {
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
                           {lang === 'ur' ? 'آغاز کی تاریخ' : 'Start Date'}
@@ -1274,7 +1446,23 @@ export const AdminPortal: React.FC = () => {
                           type="date"
                           required
                           value={progStart}
-                          onChange={(e) => setProgStart(e.target.value)}
+                          onChange={(e) => {
+                            setProgStart(e.target.value);
+                            if (e.target.value) setProgEnd(addDays(e.target.value, 29));
+                          }}
+                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono-num"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {lang === 'ur' ? 'اختتامی تاریخ' : 'End Date'}
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          min={progStart}
+                          value={progEnd}
+                          onChange={(e) => setProgEnd(e.target.value)}
                           className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono-num"
                         />
                       </div>
