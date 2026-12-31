@@ -1,0 +1,6 @@
+{
+  "name": "Salah Tracker — نظامِ پابندیِ نماز",
+  "description": "Bilingual 30-day Salah attendance and performance monitoring platform for an Online Quran Academy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
