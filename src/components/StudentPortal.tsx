@@ -143,7 +143,6 @@ export const StudentPortal: React.FC = () => {
   const [editLang, setEditLang] = useState<'en' | 'ur'>('en');
   const [editReminders, setEditReminders] = useState(true);
   const [editReminderTime, setEditReminderTime] = useState('20:30');
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const checkHealth = useCallback(async () => {
     try {
@@ -351,11 +350,6 @@ export const StudentPortal: React.FC = () => {
           }
         : prev
     );
-  };
-
-  const handleDeleteAccount = async () => {
-    await apiFetch('/api/student/account', { method: 'DELETE' });
-    await logout();
   };
 
   const navItems: Array<{ id: StudentTab; label: string; icon: React.ReactNode }> = [
@@ -1278,37 +1272,6 @@ export const StudentPortal: React.FC = () => {
                   </button>
                 </form>
 
-                <div className="mt-8 pt-6 border-t border-slate-200">
-                  {!confirmDelete ? (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(true)}
-                      className="text-xs font-semibold text-red-600 hover:underline"
-                    >
-                      {t.common.deleteAccount}
-                    </button>
-                  ) : (
-                    <div className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-3">
-                      <p className="text-xs text-red-800 font-medium">{t.common.deleteConfirm}</p>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={handleDeleteAccount}
-                          className="rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700"
-                        >
-                          {t.common.deleteAccount}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(false)}
-                          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700"
-                        >
-                          {t.common.cancel}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
           )}
