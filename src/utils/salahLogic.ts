@@ -12,6 +12,11 @@ export const ATTENDANCE_STATUSES: AttendanceStatus[] = [
   'not_applicable',
 ];
 
+export const STUDENT_ATTENDANCE_STATUSES: AttendanceStatus[] = [
+  'performed',
+  'missed',
+];
+
 export const KARACHI_TZ = 'Asia/Karachi';
 
 export interface PrayerLabels {

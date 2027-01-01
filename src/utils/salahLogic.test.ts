@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ATTENDANCE_STATUSES,
+  STUDENT_ATTENDANCE_STATUSES,
   addDays,
   calculateDayStats,
   calculateMonthlyReport,
@@ -19,7 +20,8 @@ import {
   toWhatsAppDigits,
 } from './salahLogic';
 
-test('Student-facing attendance choices contain only performed, missed, and excuse', () => {
+test('Student-facing attendance choices contain only performed and missed', () => {
+  assert.deepEqual(STUDENT_ATTENDANCE_STATUSES, ['performed', 'missed']);
   assert.deepEqual(ATTENDANCE_STATUSES, ['performed', 'missed', 'not_applicable']);
 });
 

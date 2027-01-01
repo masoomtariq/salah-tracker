@@ -152,9 +152,9 @@ Allowed stored statuses are:
 - `not_recorded`
 - `not_applicable` (presented to users as “Excuse”, with “For Girls only” guidance)
 
-The student and administrator correction interfaces expose the three actionable choices:
-`performed`, `missed`, and `not_applicable`. `not_recorded` remains an internal
-unrecorded state used for calculations and reporting.
+The student interface exposes `performed` and `missed`; administrator corrections
+also allow `not_applicable`. `not_recorded` remains an internal unrecorded state
+used for calculations and reporting.
 
 ### Program End Dates
 

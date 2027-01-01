@@ -23,7 +23,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { MOTIVATIONAL_MESSAGES, STATUS_LABELS } from '../lib/i18n';
 import {
-  ATTENDANCE_STATUSES,
+  STUDENT_ATTENDANCE_STATUSES,
   calculateDayStats,
   calculateMonthlyReport,
   canStudentEditDate,
@@ -700,7 +700,7 @@ export const StudentPortal: React.FC = () => {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                          {ATTENDANCE_STATUSES.map((st) => {
+                          {STUDENT_ATTENDANCE_STATUSES.map((st) => {
                             const active = currentStatus === st;
                             return (
                               <button
@@ -873,7 +873,7 @@ export const StudentPortal: React.FC = () => {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          {ATTENDANCE_STATUSES.map((st) => {
+                          {STUDENT_ATTENDANCE_STATUSES.map((st) => {
                             const active = currentStatus === st;
                             return (
                               <button
